@@ -1,8 +1,10 @@
 name: Build and release ScreenOCR.exe
 
+# main に push すると exe をビルドし、VERSION ファイルの番号でリリースを作る
+# （同じ番号のリリースが既にあれば exe を差し替える）
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -38,9 +40,16 @@ jobs:
           name: ScreenOCR
           path: dist/ScreenOCR.exe
 
+      - name: Read version
+        id: ver
+        shell: bash
+        run: echo "v=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
+
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.ver.outputs.v }}
+          name: ScreenOCR v${{ steps.ver.outputs.v }}
+          target_commitish: ${{ github.sha }}
           files: dist/ScreenOCR.exe
           generate_release_notes: true
